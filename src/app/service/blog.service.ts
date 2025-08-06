@@ -4,15 +4,16 @@ import { IBlog } from "../interface/blog.interface"
 import AppError from "./appError.service"
 import { catchAsync } from "../../utils/catchAsync"
 import APIFiltration from "../../utils/APIFiltration"
+import { StatusCode, StatusMessage } from "../constants/statusConstants"
 
 class BlogService {
-	static findAll = async (req: Request) => {
+	static findAll = async (reqQuery: any) => {
 		let filter = {}
-		const apiFiltration = new APIFiltration(BlogModal.find(filter), req.query)
+		const apiFiltration = new APIFiltration(BlogModal.find(filter), reqQuery)
 			.filter()
 			.paginate()
 		const blogs = await apiFiltration.query
-		if (!blogs) throw new AppError("Not found", "Fail", 404)
+		if (!blogs) throw new AppError("Not found", StatusMessage.FAIL, StatusCode.NOT_FOUND)
 		const count = await BlogModal.countDocuments()
 		const metaData = {
 			page: apiFiltration.metaData().page,
@@ -29,14 +30,12 @@ class BlogService {
 
 	static findOne = async (id: string) => {
 		const data = await BlogModal.findById(id)
-		if (!data) throw new AppError("Not found", "Fail", 404)
+		if (!data) throw new AppError("Not found", StatusMessage.FAIL, StatusCode.NOT_FOUND)
 		return data
 	}
 
-	static createOne = async (req: Request) => {
-		const { title, content } = req.body as IBlog
-		const user = req.currentUser.id
-		return await BlogModal.create({ title, content, user })
+	static createOne = async (body: IBlog, userId: string) => {
+		return await BlogModal.create({ ...body, user: userId })
 	}
 
 	static updateOne = async (id: string, body: IBlog) => {

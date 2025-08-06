@@ -1,17 +1,22 @@
-export interface IUser {
-	id: string
-	name: string
-	email: string
-	password: string
-	confirmPassword?: string
-	tokenVersion: number
-	comparePassword(p1: string): Promise<string>
-}
-
 declare global {
 	namespace Express {
 		interface Request {
 			currentUser: IUser
 		}
 	}
+}
+
+export interface ILogin {
+	email: string
+	password: string
+}
+
+export interface ISignup extends ILogin {
+	name: string
+	tokenVersion: number
+}
+export interface IUser extends ISignup {
+	id: string
+	confirmPassword?: string
+	comparePassword(p1: string): Promise<string>
 }
