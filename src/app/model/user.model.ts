@@ -27,17 +27,6 @@ const userSchema = new mongoose.Schema<IUser>({
 			"Password must contain at least one letter and one number",
 		],
 	},
-	confirmPassword: {
-		type: String,
-		required: [true, "Please confirm your password"],
-		validate: {
-			validator: function (this: IUser, val: string) {
-				const password = this.password
-				return val === password
-			},
-			message: "Passwords are not the same!",
-		},
-	},
 	tokenVersion: {
 		type: Number,
 		default: 0,
@@ -52,7 +41,6 @@ userSchema.pre(/^find/, function (this: Query<IUser, IUser[]>, next) {
 userSchema.pre("save", async function (next) {
 	if (!this.isModified("password")) return next()
 	this.password = await bcrypt.hash(this.password, 8)
-	this.confirmPassword = undefined
 	next()
 })
 userSchema.methods.comparePassword = async function (
@@ -62,12 +50,3 @@ userSchema.methods.comparePassword = async function (
 }
 
 export const UserModal = mongoose.model("User", userSchema)
-
-export const loginUserValidation = [
-	body("email").isEmail().withMessage("Email must be valid"),
-	body("password")
-		.isLength({ min: 8 })
-		.withMessage("Password must be at least 8 characters")
-		.matches(/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*?&]{3,}$/)
-		.withMessage("Password must contain numbers and letters")
-]

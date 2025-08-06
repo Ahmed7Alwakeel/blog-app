@@ -1,18 +1,19 @@
 import express from "express"
 import AppError from "../app/service/appError.service"
+import { StatusCode, StatusMessage } from "../app/constants/statusConstants"
 
 class ErrorHandler {
 	//like invalid object id mongo format
 	private handleCastErrorDB = (err: any) => {
 		const message = `Invalid ${err.path} value.`
-		return new AppError(message, "FAIL", 400)
+		return new AppError(message, StatusMessage.FAIL, StatusCode.BAD_REQUEST)
 	}
 
 	//like unique inputs value
 	private handleDuplicateFieldsDB = (err: any) => {
 		const keyName = Object.keys(err.keyPattern)[0]
 		const message = `${keyName} already exits!`
-		return new AppError(message, "FAIL", 400)
+		return new AppError(message, StatusMessage.FAIL, StatusCode.BAD_REQUEST)
 	}
 
 	//like required inputs
@@ -23,17 +24,25 @@ class ErrorHandler {
 		const message = Object.values(err.errors)
 			.map((el: any) => el.message)
 			?.join(", ")
-		return new AppError(message, "FAIL", 422, errors)
+		return new AppError(
+			message,
+			StatusMessage.FAIL,
+			StatusCode.UNPROCESSABLE_ENTITY,
+			errors
+		)
 	}
 
-	private handleGeneralError = (message: string, code: number = 401) => {
-		return new AppError(message, "FAIL", code)
+	private handleGeneralError = (
+		message: string,
+		code: number = StatusCode.UNAUTHORIZED
+	) => {
+		return new AppError(message, StatusMessage.FAIL, code)
 	}
 
 	private sendError = (error: any, res: express.Response) => {
-		res.status(error?.statusCode || 500).json({
-			status: error?.status || "FAIL",
-			status_code: error?.statusCode || 500,
+		res.status(error?.statusCode || StatusCode.INTERNAL_SERVER_ERROR).json({
+			status: error?.status || StatusMessage.FAIL,
+			status_code: error?.statusCode || StatusCode.INTERNAL_SERVER_ERROR,
 			errors: error.errors || null,
 			message: error.message,
 		})

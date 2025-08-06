@@ -1,3 +1,5 @@
+import { StatusCode, StatusMessage } from "../constants/statusConstants"
+
 export default class AppError extends Error {
 	message: string
 	statusCode: number
@@ -5,8 +7,8 @@ export default class AppError extends Error {
 	errors?: any[] | undefined
 	constructor(
 		message: string,
-		status: string = "FAIL",
-		statusCode: number = 500,
+		status: string = StatusMessage.FAIL,
+		statusCode: number = StatusCode.BAD_REQUEST,
 		errors: any[] | undefined = undefined
 	) {
 		super()

@@ -1,8 +1,9 @@
-import { IUser } from "../interface/user.interface"
+import { ILogin, ISignup, IUser } from "../interface/user.interface"
 import { UserModal } from "../model/user.model"
 import AppError from "./appError.service"
 import jwt, { JwtPayload } from "jsonwebtoken"
 import { Response } from "express"
+import { StatusCode, StatusMessage } from "../constants/statusConstants"
 
 class AuthService {
 	static createToken = (id: string, tokenVersion: number, res: Response) => {
@@ -19,37 +20,31 @@ class AuthService {
 		})
 	}
 
-	static signup = async (res: Response, body: IUser) => {
-		const { name, email, password, confirmPassword } = body
-		const data = await UserModal.create({
-			name,
-			email,
-			password,
-			confirmPassword,
-			tokenVersion: 1,
-		})
-		const user = await UserModal.find({ email: data.email }).select("-password")
-		this.createToken(data?.id, data?.tokenVersion, res)
+	static signup = async (body: ISignup) => {
+		const { name, email, password, tokenVersion } = body
+		const data = await UserModal.create(body)
+		const user = await UserModal.findOne({ email: data.email }).select(
+			"-password"
+		)
 		return user
 	}
 
-	static login = async (res: Response, body: IUser) => {
-		const { email, password } = body
+	static login = async (loginData: ILogin) => {
+		const { email, password } = loginData
 		if (!email || !password)
-			throw new AppError("Please provide email and password", "Fail", 400)
+			throw new AppError("Please provide email and password", StatusMessage.FAIL, StatusCode.BAD_REQUEST)
 		let user = await UserModal.findOne({ email })
 		if (!user || !(await user?.comparePassword(password)))
-			throw new AppError("Invalid credentials", "Fail", 422)
+			throw new AppError("Invalid credentials", StatusMessage.FAIL, StatusCode.UNPROCESSABLE_ENTITY)
 		user.tokenVersion = user.tokenVersion + 1
 		user.save({ validateBeforeSave: false })
-		this.createToken(user?.id, user?.tokenVersion, res)
 		user = await UserModal.findOne({ email }).select("-password")
 		return user
 	}
 
 	static logout = async (res: Response, id: string) => {
 		const user = await UserModal.findById(id)
-		if (!user) throw new AppError("Invalid credentials", "Fail", 422)
+		if (!user) throw new AppError("Invalid credentials", StatusMessage.FAIL, StatusCode.UNPROCESSABLE_ENTITY)
 		user.tokenVersion = 0
 		user.save({ validateBeforeSave: false })
 		res.cookie("auth_token", "", {
@@ -58,7 +53,7 @@ class AuthService {
 	}
 
 	static verifyToken = async (token: string) => {
-		const error = new AppError("Unauthenticated", "Fail", 401)
+		const error = new AppError("Unauthenticated", StatusMessage.FAIL, StatusCode.UNAUTHORIZED)
 		const decoded: JwtPayload | null = jwt.decode(token, { json: true })
 		if (!decoded) {
 			throw error
@@ -74,7 +69,7 @@ class AuthService {
 		}
 
 		if (tokenV !== user.tokenVersion) {
-			throw new AppError("Token expired", "Fail", 401)
+			throw new AppError("Token expired", StatusMessage.FAIL, StatusCode.UNAUTHORIZED)
 		}
 
 		return user
